@@ -1,137 +1,75 @@
-# SpeakEasy AI — Backend (Demo)
+# SpeakEasy AI — Backend
 
-Lightweight FastAPI + Supabase PostgreSQL + LiveKit + Groq + Cartesia backend for **SpeakEasy AI**.
+FastAPI API + LiveKit agent worker for SpeakEasy AI. For the full project
+overview, architecture, and deployment walkthrough, see the
+[root README](../README.md).
 
-## 1. Prerequisites
+## Prerequisites
 
-- Python 3.13+ (or `uv`)
-- A [Supabase](https://supabase.com/) project (PostgreSQL)
-- A [LiveKit](https://livekit.io/) project (Cloud or self-hosted)
-- A [Groq](https://console.groq.com/) API key
-- A [Cartesia](https://cartesia.ai/) API key and voice ID
+- Python 3.13+ and [uv](https://docs.astral.sh/uv/)
+- [Supabase](https://supabase.com/) PostgreSQL (or any PostgreSQL 14+)
+- [LiveKit](https://livekit.io/) project (Cloud or self-hosted)
+- [Groq](https://console.groq.com/) API key
+- [Cartesia](https://cartesia.ai/) API key and voice ID
 
-## 2. Python Environment & Installing Dependencies
+## Setup
 
 ```bash
 cd backend
+cp .env.example .env   # fill in all required values
 uv sync
-```
-
-## 3. Supabase PostgreSQL Setup
-
-1. Create a new project in Supabase.
-2. Go to **Project Settings → Database → Connection string**.
-3. Copy the **Transaction pooler** URI (port `6543`, e.g. `postgresql://postgres.<ref>:<password>@aws-0-<region>.pooler.supabase.com:6543/postgres`).
-   - `backend/core/database.py` automatically converts `postgresql://` to `postgresql+asyncpg://`, strips unsupported `libpq` query params, enables TLS for remote hosts, and sets `statement_cache_size=0` for port `6543`.
-
-## 4. Environment Variables
-
-Copy `.env.example` to `.env` and fill in your credentials:
-
-```bash
-cp .env.example .env
-```
-
-Required variables:
-
-- `DATABASE_URL`
-- `LIVEKIT_URL`
-- `LIVEKIT_API_KEY`
-- `LIVEKIT_API_SECRET`
-- `GROQ_API_KEY`
-- `CARTESIA_API_KEY`
-- `CARTESIA_VOICE_ID`
-- `CORS_ORIGINS` (comma-separated frontend origins, e.g. `http://localhost:3000,http://localhost:5173`)
-
-## 5. Database Initialization
-
-Tables (`conversations` and `messages`) are created automatically on FastAPI startup via `init_db()` (`Base.metadata.create_all`).
-
-## 6. Starting FastAPI
-
-```bash
-cd backend
 uv run uvicorn backend.main:app --reload --port 8000
 ```
 
-Swagger UI is available at `http://localhost:8000/docs`.
-
-## 7. Running the LiveKit Agent
-
-In a separate terminal:
+Run the agent worker in a second terminal:
 
 ```bash
-cd backend
 uv run python -m backend.agent.agent dev
 ```
 
-## 8. Running Tests
+Run tests:
 
 ```bash
-cd backend
 uv run pytest -v
 ```
 
-## 9. Example API Flow (Starting & Ending a Voice Conversation)
+## Environment
 
-### Health Check
+See `.env.example` and the variable table in the [root README](../README.md).
+Minimum required values: `DATABASE_URL`, `LIVEKIT_URL`, `LIVEKIT_API_KEY`,
+`LIVEKIT_API_SECRET`, `GROQ_API_KEY`, `CARTESIA_API_KEY`, `CARTESIA_VOICE_ID`.
+Set `CORS_ORIGINS` to your frontend origin(s); production mode additionally
+requires explicit CORS and `ALLOWED_HOSTS` values and a LiveKit secret of at
+least 32 characters.
 
-```bash
-curl http://localhost:8000/health
-# {"status":"ok","database":"connected"}
-```
+## Database
 
-### 1. Create a Conversation
+Tables (`conversations`, `messages`) are created on API startup. Supabase
+pooler URLs are normalized automatically:
 
-```bash
-curl -X POST http://localhost:8000/api/conversations
-```
+- `postgresql://` → `postgresql+asyncpg://`
+- remote hosts get TLS (`DB_SSL_VERIFY=true` enforces certificate verification;
+  the default `false` keeps encryption but tolerates Supabase's pooler chain)
+- transaction pooler (port `6543`) disables prepared statements
+- unsupported libpq-only query parameters are stripped
 
-Response (`201 Created`):
+## API
 
-```json
-{
-  "id": "550e8400-e29b-41d4-a716-446655440000",
-  "room_name": "speakeasy-a1b2c3d4e5f6",
-  "status": "active",
-  "summary": null,
-  "created_at": "2026-11-29T04:00:00Z",
-  "updated_at": "2026-11-29T04:00:00Z",
-  "ended_at": null
-}
-```
+Swagger UI is at `/docs` in development and disabled in production. Endpoints
+are documented in the root README. `GET /health` reports API and database
+status for hosting health checks.
 
-### 2. Generate a LiveKit Token for the Frontend
+## Production
 
-```bash
-curl -X POST "http://localhost:8000/api/conversations/550e8400-e29b-41d4-a716-446655440000/token?identity=student"
-```
+The included `Dockerfile` runs as a non-root user and is used for both the API
+and the agent worker. `../render.yaml` deploys both services; the React
+frontend is deployed separately to Vercel. Set `APP_ENV=production` in hosted
+environments.
 
-Response (`200 OK`):
+## Security notes
 
-```json
-{
-  "token": "<jwt>",
-  "url": "wss://your-project.livekit.cloud",
-  "room_name": "speakeasy-a1b2c3d4e5f6",
-  "identity": "student",
-  "conversation_id": "550e8400-e29b-41d4-a716-446655440000",
-  "expires_in": 3600
-}
-```
-
-Connect the frontend directly to `url` using `token` via the LiveKit client SDK. The token dispatches the `speakeasy` agent with `conversation_id` in job metadata.
-
-### 3. Get Conversation Messages
-
-```bash
-curl http://localhost:8000/api/conversations/550e8400-e29b-41d4-a716-446655440000/messages
-```
-
-### 4. End the Conversation
-
-```bash
-curl -X POST http://localhost:8000/api/conversations/550e8400-e29b-41d4-a716-446655440000/end \
-  -H "Content-Type: application/json" \
-  -d '{"summary": "Practiced past tense."}'
-```
+The API applies CORS allowlisting, trusted-host validation, rate limiting,
+request-size limits, hardened security headers, and generic error responses.
+Secrets are server-side only: the browser receives a one-hour, room-scoped
+LiveKit token. There is no user authentication yet, so treat this as a demo
+until conversations are scoped to authenticated users.

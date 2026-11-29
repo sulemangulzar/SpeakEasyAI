@@ -1,0 +1,78 @@
+# Render blueprint: FastAPI API + LiveKit agent worker.
+# The React frontend deploys separately to Vercel (see frontend/vercel.json).
+#
+# After creating the blueprint, fill in every `sync: false` secret in the
+# Render dashboard, then set CORS_ORIGINS to your Vercel URL.
+
+envVarGroups:
+  - name: speakeasy-shared
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: LOG_LEVEL
+        value: INFO
+      - key: DATABASE_URL
+        sync: false
+      - key: LIVEKIT_URL
+        sync: false
+      - key: LIVEKIT_API_KEY
+        sync: false
+      - key: LIVEKIT_API_SECRET
+        sync: false
+      - key: LIVEKIT_AGENT_NAME
+        value: speakeasy
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_LLM_MODEL
+        value: openai/gpt-oss-20b
+      - key: CARTESIA_API_KEY
+        sync: false
+      - key: CARTESIA_VOICE_ID
+        sync: false
+      - key: CARTESIA_MODEL
+        value: sonic-3
+      - key: USER_TIMEZONE
+        value: UTC
+      - key: MEMORY_MAX_MESSAGES
+        value: "20"
+
+services:
+  - type: web
+    name: speakeasy-api
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health
+    envVars:
+      - fromGroup: speakeasy-shared
+      - key: CORS_ORIGINS
+        sync: false
+      - key: ALLOWED_HOSTS
+        sync: false
+      - key: ENABLE_DOCS
+        value: "false"
+      - key: TRUST_PROXY_HEADERS
+        value: "true"
+      - key: RATE_LIMIT_PER_MINUTE
+        value: "60"
+      - key: MAX_REQUEST_BODY_BYTES
+        value: "1000000"
+      - key: FORWARDED_ALLOW_IPS
+        value: "*"
+      - key: WEB_CONCURRENCY
+        value: "1"
+
+  - type: worker
+    name: speakeasy-agent
+    runtime: docker
+    plan: starter
+    region: oregon
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    dockerCommand: python -m backend.agent.agent start
+    envVars:
+      - fromGroup: speakeasy-shared
+      - key: VAD_MIN_SILENCE
+        value: "0.25"

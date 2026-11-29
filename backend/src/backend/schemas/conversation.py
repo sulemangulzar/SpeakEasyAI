@@ -8,9 +8,15 @@ class ConversationCreate(BaseModel):
     """Optional body: everything else is generated server-side."""
 
     room_name: str | None = Field(
-        default=None, max_length=128, description="Leave empty to generate one."
+        default=None,
+        min_length=3,
+        max_length=128,
+        pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]*$",
+        description="Leave empty to generate one.",
     )
-    summary: str | None = Field(default=None, description="Optional imported summary.")
+    summary: str | None = Field(
+        default=None, max_length=10_000, description="Optional imported summary."
+    )
 
 
 class ConversationRead(BaseModel):
@@ -27,7 +33,9 @@ class ConversationRead(BaseModel):
 
 class ConversationEnd(BaseModel):
     summary: str | None = Field(
-        default=None, description="Final summary; stored when provided."
+        default=None,
+        max_length=10_000,
+        description="Final summary; stored when provided.",
     )
 
 

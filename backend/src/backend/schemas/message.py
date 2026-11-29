@@ -22,7 +22,7 @@ class MessageCreate(BaseModel):
     """Used internally by the agent and by the tests."""
 
     role: Role
-    content: str = Field(min_length=1)
+    content: str = Field(min_length=1, max_length=10_000)
 
 
 class MessageList(BaseModel):

@@ -2,10 +2,11 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.core.config import settings
 from backend.core.database import get_db
 from backend.models import Conversation
 from backend.schemas.conversation import (
@@ -92,8 +93,11 @@ async def delete_conversation(
 
 @router.post("/{conversation_id}/token", response_model=TokenResponse)
 async def create_token(
+    request: Request,
     conversation_id: uuid.UUID,
-    identity: str = Query("student", min_length=1, max_length=64),
+    identity: str = Query(
+        "student", min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_.-]+$"
+    ),
     db: AsyncSession = Depends(get_db),
 ) -> TokenResponse:
     """Join token for the browser. The agent is dispatched with the room."""
@@ -101,5 +105,11 @@ async def create_token(
     if conversation.status != "active":
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail="Conversation has ended"
+        )
+    # Never trust a browser-supplied Origin when minting a joining credential.
+    origin = request.headers.get("origin")
+    if origin and origin.rstrip("/") not in settings.cors_origin_list:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="Origin not allowed"
         )
     return livekit_service.create_room_token(conversation, identity=identity)
