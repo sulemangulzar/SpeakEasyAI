@@ -20,11 +20,11 @@ class Settings(BaseSettings):
     livekit_api_secret: str
     livekit_agent_name: str = "speakeasy"
 
-    # AI providers
-    groq_api_key: str
+    # AI providers (required by agent worker, optional for API server)
+    groq_api_key: str = ""
     groq_llm_model: str = "openai/gpt-oss-20b"
-    cartesia_api_key: str
-    cartesia_voice_id: str
+    cartesia_api_key: str = ""
+    cartesia_voice_id: str = ""
     cartesia_model: str = "sonic-3"
 
     # Agent tuning
@@ -76,7 +76,9 @@ class Settings(BaseSettings):
     @property
     def cors_origin_list(self) -> list[str]:
         origins = [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
-        return origins or ["http://localhost:5173"]
+        if not origins:
+            return [] if self.is_production else ["http://localhost:5173"]
+        return origins
 
     @property
     def allowed_host_list(self) -> list[str]:
@@ -90,8 +92,12 @@ class Settings(BaseSettings):
 
         if "*" in self.cors_origin_list:
             raise ValueError("CORS_ORIGINS cannot contain '*' in production")
-        if any("localhost" in origin or "127.0.0.1" in origin for origin in self.cors_origin_list):
-            raise ValueError("CORS_ORIGINS cannot point at localhost in production")
+        if self.cors_origins and self.cors_origins != "http://localhost:5173":
+            if any("localhost" in origin or "127.0.0.1" in origin for origin in self.cors_origin_list):
+                raise ValueError("CORS_ORIGINS cannot point at localhost in production")
+        elif self.cors_origins == "http://localhost:5173":
+            # Default dev origin left unset in production; safe for background workers
+            self.cors_origins = ""
         if len(self.livekit_api_secret) < 32:
             raise ValueError("LIVEKIT_API_SECRET must be at least 32 characters in production")
         if self.enable_docs:

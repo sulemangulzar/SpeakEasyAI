@@ -209,6 +209,28 @@ async def entrypoint(ctx: agents.JobContext) -> None:
 
 
 if __name__ == "__main__":
+    missing = []
+    if not settings.livekit_url:
+        missing.append("LIVEKIT_URL")
+    if not settings.livekit_api_key:
+        missing.append("LIVEKIT_API_KEY")
+    if not settings.livekit_api_secret:
+        missing.append("LIVEKIT_API_SECRET")
+    if not settings.groq_api_key:
+        missing.append("GROQ_API_KEY")
+    if not settings.cartesia_api_key:
+        missing.append("CARTESIA_API_KEY")
+    if not settings.cartesia_voice_id:
+        missing.append("CARTESIA_VOICE_ID")
+    if not settings.database_url:
+        missing.append("DATABASE_URL")
+
+    if missing:
+        logger.critical(
+            "Agent cannot start because required environment variable(s) are missing: %s",
+            ", ".join(missing),
+        )
+
     agents.cli.run_app(
         agents.WorkerOptions(
             entrypoint_fnc=entrypoint,

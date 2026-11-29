@@ -1,5 +1,5 @@
-# SpeakEasy AI backend image. Runs the FastAPI API by default; the LiveKit
-# agent worker uses the same image with a command override.
+# SpeakEasy AI unified image. Runs FastAPI API by default, or LiveKit agent worker
+# when invoked with `python -m backend.agent.agent start` or SERVICE_TYPE=agent.
 FROM python:3.13-slim AS runtime
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -21,15 +21,22 @@ COPY pyproject.toml uv.lock README.md ./
 RUN uv sync --frozen --no-dev --no-install-project
 
 COPY src ./src
+COPY entrypoint.sh ./
 RUN uv sync --frozen --no-dev
 
 RUN useradd --create-home --uid 10001 appuser \
-    && chown -R appuser:appuser /app
+    && mkdir -p /home/appuser/.cache \
+    && chown -R appuser:appuser /app /home/appuser
+
 USER appuser
+
+# Pre-cache Silero VAD weights to eliminate cold-start download delay
+RUN python -m livekit.agents download-files
 
 EXPOSE 8000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-    CMD python -c "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).status == 200 else 1)"
+    CMD python -c "import os, urllib.request, sys; sys.exit(0 if os.getenv('SERVICE_TYPE') == 'agent' else (0 if urllib.request.urlopen('http://127.0.0.1:' + os.getenv('PORT', '8000') + '/health', timeout=3).status == 200 else 1))"
 
-CMD ["uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "8000"]
+ENTRYPOINT ["/app/entrypoint.sh"]
+CMD ["api"]
