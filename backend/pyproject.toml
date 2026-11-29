@@ -1,0 +1,32 @@
+[project]
+name = "backend"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Suleman Gulzar", email = "suleman_gulzar@icloud.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "asyncpg>=0.32.0",
+    "fastapi[standard]>=0.165.0",
+    "livekit-agents[silero,turn-detector]~=1.5",
+    "livekit-plugins-cartesia>=1.5.0",
+    "livekit-plugins-groq>=1.5.0",
+    "livekit-plugins-noise-cancellation>=0.3.3",
+    "sqlalchemy[asyncio]>=2.0",
+]
+
+[project.scripts]
+backend = "backend:main"
+
+[build-system]
+requires = ["uv_build>=0.12.23,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "aiosqlite>=0.22.1",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+]
