@@ -1,20 +1,18 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import {
   Briefcase,
-  Clock,
   Coffee,
   Loader2,
   Mic,
   Plane,
   Sparkles,
-  ChevronRight,
 } from 'lucide-react'
 import { Header } from '@/components/layout/Header'
 import { Button } from '@/components/ui/Button'
-import { useConversations, useCreateConversation } from '@/hooks/useConversation'
-import { cn, formatDate, formatDuration } from '@/lib/utils'
-import { getConversationMode, saveConversationMode } from '@/services/conversationService'
+import { useCreateConversation } from '@/hooks/useConversation'
+import { cn } from '@/lib/utils'
+import { saveConversationMode } from '@/services/conversationService'
 import { CONVERSATION_MODES, type ConversationMode } from '@/types/conversation'
 
 const MODE_ICONS: Record<ConversationMode, typeof Coffee> = {
@@ -27,7 +25,6 @@ export function HomePage() {
   const navigate = useNavigate()
   const [selectedMode, setSelectedMode] = useState<ConversationMode>('casual')
   const createConversation = useCreateConversation()
-  const { data: recentData, isLoading: isRecentLoading } = useConversations(5, 0)
 
   const handleStartSpeaking = async () => {
     if (createConversation.isPending) return
@@ -140,82 +137,6 @@ export function HomePage() {
               )
             })}
           </div>
-        </section>
-
-        {/* Recent Conversations */}
-        <section className="mt-12">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-[#F8FAFC]">Recent Conversations</h2>
-            <Link
-              to="/history"
-              className="inline-flex items-center gap-1 text-sm text-[#A78BFA] hover:text-[#8B5CF6]"
-            >
-              <span>View all</span>
-              <ChevronRight className="h-4 w-4" />
-            </Link>
-          </div>
-
-          {isRecentLoading ? (
-            <div className="space-y-3">
-              {[1, 2, 3].map((i) => (
-                <div
-                  key={i}
-                  className="h-16 animate-pulse rounded-2xl border border-white/5 bg-[#151D33]/60"
-                />
-              ))}
-            </div>
-          ) : !recentData || recentData.items.length === 0 ? (
-            <div className="rounded-2xl border border-white/10 bg-[#151D33]/40 px-6 py-8 text-center">
-              <p className="text-sm text-[#94A3B8]">
-                No conversations yet. Click <span className="text-[#F8FAFC]">Start Speaking</span>{' '}
-                to begin your first session.
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-2.5">
-              {recentData.items.map((conv) => {
-                const duration = formatDuration(conv.created_at, conv.ended_at)
-                const mode = getConversationMode(conv.id)
-                return (
-                  <Link
-                    key={conv.id}
-                    to={`/conversation/${conv.id}/summary`}
-                    className="flex items-center justify-between rounded-2xl border border-white/10 bg-[#151D33]/70 px-5 py-4 transition-colors hover:border-[#8B5CF6]/40 hover:bg-[#151D33]"
-                  >
-                    <div className="flex flex-col gap-1">
-                      <div className="flex items-center gap-2.5">
-                        <span className="text-sm font-medium text-[#F8FAFC]">
-                          {mode
-                            ? CONVERSATION_MODES.find((m) => m.id === mode)?.title
-                            : 'English Conversation'}
-                        </span>
-                        <span
-                          className={cn(
-                            'rounded-full px-2 py-0.5 text-[11px] font-medium',
-                            conv.status === 'active'
-                              ? 'bg-[#22C55E]/15 text-[#22C55E]'
-                              : 'bg-white/10 text-[#94A3B8]'
-                          )}
-                        >
-                          {conv.status}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-3 text-xs text-[#94A3B8]">
-                        <span>{formatDate(conv.created_at)}</span>
-                        {duration && (
-                          <span className="inline-flex items-center gap-1">
-                            <Clock className="h-3 w-3" />
-                            {duration}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                    <ChevronRight className="h-4 w-4 text-[#94A3B8]" />
-                  </Link>
-                )
-              })}
-            </div>
-          )}
         </section>
       </main>
     </div>
