@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom'
-import { AudioLines, History, Home } from 'lucide-react'
+import { AudioLines, Home } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 export function Header() {
@@ -29,18 +29,6 @@ export function Header() {
           >
             <Home className="h-4 w-4" />
             <span>Home</span>
-          </Link>
-          <Link
-            to="/history"
-            className={cn(
-              'flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-              location.pathname === '/history'
-                ? 'bg-white/10 text-[#F8FAFC]'
-                : 'text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-white/5'
-            )}
-          >
-            <History className="h-4 w-4" />
-            <span>History</span>
           </Link>
         </nav>
       </div>

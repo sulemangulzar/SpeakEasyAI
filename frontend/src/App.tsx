@@ -6,9 +6,6 @@ import { HomePage } from '@/pages/HomePage'
 const ConversationPage = lazy(() =>
   import('@/pages/ConversationPage').then((m) => ({ default: m.ConversationPage }))
 )
-const HistoryPage = lazy(() =>
-  import('@/pages/HistoryPage').then((m) => ({ default: m.HistoryPage }))
-)
 const SummaryPage = lazy(() =>
   import('@/pages/SummaryPage').then((m) => ({ default: m.SummaryPage }))
 )
@@ -39,7 +36,6 @@ export function App() {
             <Route path="/" element={<HomePage />} />
             <Route path="/conversation/:conversationId" element={<ConversationPage />} />
             <Route path="/conversation/:conversationId/summary" element={<SummaryPage />} />
-            <Route path="/history" element={<HistoryPage />} />
           </Routes>
         </Suspense>
       </BrowserRouter>
