@@ -41,34 +41,34 @@ export function HomePage() {
     <div className="min-h-screen bg-[#0B1020] text-[#F8FAFC]">
       <Header />
 
-      <main className="mx-auto max-w-5xl px-4 pb-20 pt-10 sm:px-6 sm:pt-16">
+      <main className="mx-auto max-w-5xl px-4 pb-12 pt-6 sm:px-6 sm:pb-20 sm:pt-14">
         {/* Hero */}
-        <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-[#11182B]/80 px-6 py-12 text-center sm:px-12 sm:py-16">
+        <section className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#11182B]/80 px-5 py-9 text-center sm:rounded-3xl sm:px-12 sm:py-16">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -top-24 left-1/2 h-64 w-96 -translate-x-1/2 rounded-full bg-[#8B5CF6]/20 blur-3xl"
           />
 
           <div className="relative mx-auto max-w-2xl">
-            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#8B5CF6]/30 bg-[#8B5CF6]/10 px-3.5 py-1 text-xs font-medium text-[#A78BFA]">
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#8B5CF6]/30 bg-[#8B5CF6]/10 px-3.5 py-1 text-xs font-medium text-[#A78BFA] sm:mb-5">
               <Sparkles className="h-3.5 w-3.5" />
               <span>AI Voice English Tutor</span>
             </div>
 
-            <h1 className="text-3xl font-bold tracking-tight text-[#F8FAFC] sm:text-5xl sm:leading-tight">
+            <h1 className="text-2xl font-bold leading-tight tracking-tight text-[#F8FAFC] sm:text-4xl md:text-5xl md:leading-tight">
               Your English. Your Confidence. Your Conversation.
             </h1>
 
-            <p className="mt-4 text-base text-[#94A3B8] sm:text-lg">
+            <p className="mt-3 text-sm text-[#94A3B8] sm:mt-4 sm:text-lg">
               Practice speaking English naturally with your AI conversation partner.
             </p>
 
-            <div className="mt-8 flex flex-col items-center gap-3">
+            <div className="mt-7 flex flex-col items-center gap-3 sm:mt-8">
               <Button
                 size="lg"
                 onClick={handleStartSpeaking}
                 disabled={createConversation.isPending}
-                className="min-w-[210px] rounded-full text-base"
+                className="w-full rounded-full text-base sm:w-auto sm:min-w-[220px]"
               >
                 {createConversation.isPending ? (
                   <>
@@ -96,13 +96,15 @@ export function HomePage() {
         </section>
 
         {/* Conversation Modes */}
-        <section className="mt-12">
-          <div className="mb-5 flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-[#F8FAFC]">Choose a Conversation Mode</h2>
+        <section className="mt-9 sm:mt-12">
+          <div className="mb-4 flex flex-col items-start gap-1 sm:mb-5 sm:flex-row sm:items-center sm:justify-between">
+            <h2 className="text-base font-semibold text-[#F8FAFC] sm:text-lg">
+              Choose a Conversation Mode
+            </h2>
             <span className="text-xs text-[#94A3B8]">Select before starting</span>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
             {CONVERSATION_MODES.map((mode) => {
               const Icon = MODE_ICONS[mode.id]
               const isSelected = selectedMode === mode.id
